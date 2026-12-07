@@ -1,73 +1,54 @@
 "use client";
 
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
+import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
+import type { FrogMascotState } from "@/components/ui/ai-agent-mascot";
 import { CHAT_BUSY_EVENT, OPEN_CHAT_EVENT, chatEnabled, openChat } from "@/lib/chat-client";
 
-// Clawd, the Claude Code mascot, redrawn from the block-character sprite in
-// Claude Code's welcome banner. One unit is a quarter of a terminal cell, so
-// it is 1 wide and 2 tall; the sprite is 16 x 10 units.
-const W = 64;
-const H = 40;
+// three.js is heavy: load the frog after the page, and only on wide screens.
+const FrogMascot = dynamic(() => import("@/components/ui/ai-agent-mascot").then((m) => m.FrogMascot), {
+  ssr: false,
+});
+
+/** The frog's square box, in px. */
+const W = 120;
 const EDGE = 24;
 const SPEED = 70; // px per second
 // Space kept from the dock, enough for it to magnify under the cursor (about
-// 20px a side) without covering Clawd.
+// 20px a side) without covering the frog.
 const DOCK_GAP = 32;
 // How often a stroll crosses to the other side of the dock.
 const SWITCH_CHANCE = 0.15;
-const VERBS = [
-  "Clauding",
-  "Pondering",
-  "Noodling",
-  "Percolating",
-  "Cogitating",
-  "Schlepping",
-  "Marinating",
-  "Moseying",
-  "Ruminating",
-  "Vibing",
-  "Honking",
-  "Reticulating",
-  "Finagling",
-  "Smooshing",
-  "Simmering",
-];
-// Claude Code's spinner, played forward then back.
-const SPINNER = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"];
-// Until the chat has been opened, Clawd offers it now and then.
+const HOP = 0.42; // seconds per hop while travelling
+const POKE_LINES = ["Ribbit!", "Hi there!", "Ask me anything", "Croak!"];
+// Until the chat has been opened, the frog offers it now and then.
 const HINT_EVERY = 45_000;
 const HINT_FOR = 5_000;
 const CHAT_OPENED_KEY = "chat:opened";
 
-type Look = -1 | 0 | 1;
-type Poke = { id: number; verb: string };
-
 /**
- * A desktop pet: Clawd wanders the bottom of the viewport, sometimes heads
- * for the cursor, watches it while resting, and jumps when clicked. It keeps
- * to one side of the dock and never goes behind it; to change sides it walks
- * off the screen and back in from the other edge. With the chat on, a poke
- * opens it, and Clawd stops to think while an answer streams.
+ * A desktop pet: the 3D frog mascot hops along the bottom of the viewport,
+ * sometimes heads for the cursor, watches it while resting, and does a happy
+ * hop when clicked. It keeps to one side of the dock and never goes behind
+ * it; to change sides it hops off the screen and back in from the other
+ * edge. With the chat on, a poke opens it, and the frog stops to think while
+ * an answer streams.
  */
-export function ClaudePet() {
+export function MascotPet() {
   const reduceMotion = useReducedMotion();
   const [wide, setWide] = useState(false);
-  const [walking, setWalking] = useState(false);
-  const [dir, setDir] = useState<Look>(-1);
-  const [gaze, setGaze] = useState<Look>(0);
-  const [poke, setPoke] = useState<Poke | null>(null);
+  const [poke, setPoke] = useState<string | null>(null);
   const [thinking, setThinking] = useState(false);
   const [hint, setHint] = useState(false);
   const x = useMotionValue(-W);
   const y = useMotionValue(0);
   const pointerX = useRef<number | null>(null);
-  const gazeRef = useRef<Look>(0);
   const pokeTimer = useRef<number>(undefined);
-  const pokeCount = useRef(0);
   // Let the chat pause the stroll loop from outside its effect.
   const paused = useRef(false);
   const walkRef = useRef<ReturnType<typeof animate>>(undefined);
+  const hopRef = useRef<ReturnType<typeof animate>>(undefined);
   const restRef = useRef<() => void>(undefined);
 
   // Phones get the dock across the whole floor, so the pet stays home.
@@ -83,24 +64,18 @@ export function ClaudePet() {
     if (!wide) return;
     const onMove = (e: PointerEvent) => {
       pointerX.current = e.clientX;
-      const offset = e.clientX - (x.get() + W / 2);
-      const next: Look = offset > 40 ? 1 : offset < -40 ? -1 : 0;
-      if (next !== gazeRef.current) {
-        gazeRef.current = next;
-        setGaze(next);
-      }
     };
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => window.removeEventListener("pointermove", onMove);
-  }, [wide, x]);
+  }, [wide]);
 
   useEffect(() => {
     if (!wide) return;
     const floor = () => document.documentElement.clientWidth;
-    // Which side of the dock Clawd is on. He never walks behind it.
+    // Which side of the dock the frog is on. He never hops behind it.
     let right = true;
 
-    // The range x can take on Clawd's side, between the screen edge and the dock.
+    // The range x can take on the frog's side, between the screen edge and the dock.
     const lane = () => {
       const dock = document.querySelector("[data-dock]")?.firstElementChild?.getBoundingClientRect();
       const min = right && dock ? dock.right + DOCK_GAP : EDGE;
@@ -130,17 +105,28 @@ export function ClaudePet() {
       return null;
     };
 
+    const land = () => {
+      hopRef.current?.stop();
+      hopRef.current = animate(y, 0, { duration: 0.12 });
+    };
+
     const rest = () => {
-      setWalking(false);
+      land();
       window.clearTimeout(timer);
       timer = window.setTimeout(stroll, 1500 + Math.random() * 4000);
     };
     restRef.current = rest;
 
+    // Travel in a string of little hops.
     const walkTo = (tx: number, then: () => void) => {
       const from = x.get();
-      setDir(tx > from ? 1 : -1);
-      setWalking(true);
+      hopRef.current?.stop();
+      hopRef.current = animate(y, [0, -12, 0], {
+        duration: HOP,
+        ease: ["easeOut", "easeIn"],
+        repeat: Infinity,
+        repeatDelay: 0.08,
+      });
       walk = walkRef.current = animate(x, tx, {
         duration: Math.abs(tx - from) / SPEED,
         ease: "linear",
@@ -172,20 +158,21 @@ export function ClaudePet() {
       rest();
     };
 
-    // Walk in from the right edge.
+    // Hop in from the right edge.
     x.set(floor());
     timer = window.setTimeout(stroll, 800);
     window.addEventListener("resize", onResize);
     return () => {
       walk?.stop();
+      hopRef.current?.stop();
       window.clearTimeout(timer);
       window.removeEventListener("resize", onResize);
     };
-  }, [wide, reduceMotion, x]);
+  }, [wide, reduceMotion, x, y]);
 
   useEffect(() => () => window.clearTimeout(pokeTimer.current), []);
 
-  // Stand still and think while the chat streams an answer.
+  // Sit still and think while the chat streams an answer.
   useEffect(() => {
     if (!chatEnabled) return;
     const onBusy = (e: Event) => {
@@ -231,11 +218,7 @@ export function ClaudePet() {
   }, [wide]);
 
   const onPoke = () => {
-    const verb = VERBS[Math.floor(Math.random() * VERBS.length)];
-    setPoke({ id: pokeCount.current++, verb });
-    if (!reduceMotion) {
-      animate(y, [0, -26, 0], { duration: 0.5, times: [0, 0.4, 1], ease: ["easeOut", "easeIn"] });
-    }
+    setPoke(POKE_LINES[Math.floor(Math.random() * POKE_LINES.length)]);
     window.clearTimeout(pokeTimer.current);
     pokeTimer.current = window.setTimeout(() => setPoke(null), 2200);
     if (chatEnabled) openChat();
@@ -243,80 +226,28 @@ export function ClaudePet() {
 
   if (!wide) return null;
 
-  const look = walking ? dir : gaze;
+  // The frog's own "done" is a happy hop with a swarm of flies.
+  const state: FrogMascotState = thinking ? "thinking" : poke ? "done" : "idle";
 
   return (
-    <motion.div
-      aria-hidden
-      className="pointer-events-none fixed bottom-0 left-0 z-20"
-      style={{ x, width: W, height: H }}
-    >
-      <AnimatePresence>
-        {thinking ? (
-          <Bubble key="thinking" verb="Thinking" />
-        ) : poke ? (
-          <Bubble key={poke.id} verb={poke.verb} />
-        ) : hint ? (
-          <Bubble key="hint" text="Ask me about Jairo!" />
-        ) : null}
-      </AnimatePresence>
-      <motion.svg
-        viewBox="1 0 16 10"
-        width={W}
-        height={H}
-        shapeRendering="crispEdges"
-        className="clawd pointer-events-auto block cursor-pointer"
-        data-walking={walking}
-        data-excited={!!poke || thinking}
+    <motion.div className="pointer-events-none fixed bottom-0 left-0 z-20" style={{ x, width: W }}>
+      <motion.button
+        type="button"
+        aria-label={chatEnabled ? "Open the chat" : "Poke the frog"}
+        className="pointer-events-auto block cursor-pointer"
         style={{ y }}
         onClick={onPoke}
       >
-        <g fill="#D77757">
-          <rect x={3} y={0} width={12} height={8} />
-          <rect className="clawd-arm" x={1} y={4} width={2} height={2} />
-          <rect className="clawd-arm" x={15} y={4} width={2} height={2} />
-          <rect className="clawd-leg-a" x={4} y={8} width={1} height={2} />
-          <rect className="clawd-leg-b" x={6} y={8} width={1} height={2} />
-          <rect className="clawd-leg-a" x={11} y={8} width={1} height={2} />
-          <rect className="clawd-leg-b" x={13} y={8} width={1} height={2} />
-        </g>
-        <g fill="#141414" className="clawd-eyes" style={{ transform: `translateX(${look}px)` }}>
-          <rect className="clawd-eye" x={5} y={2} width={1} height={2} />
-          <rect className="clawd-eye" x={12} y={2} width={1} height={2} />
-        </g>
-      </motion.svg>
+        <FrogMascot
+          state={state}
+          size={W}
+          followPointer
+          statusLabels={{
+            idle: hint ? "Ask me about Jairo!" : null,
+            done: poke,
+          }}
+        />
+      </motion.button>
     </motion.div>
-  );
-}
-
-/** A speech bubble: a spinner and "<verb>…", or plain `text`. */
-function Bubble({ verb, text }: { verb?: string; text?: string }) {
-  const [frame, setFrame] = useState(0);
-
-  useEffect(() => {
-    if (!verb) return;
-    const id = window.setInterval(() => setFrame((f) => (f + 1) % SPINNER.length), 120);
-    return () => window.clearInterval(id);
-  }, [verb]);
-
-  return (
-    <div className="absolute bottom-full left-1/2 mb-2 -translate-x-1/2">
-      <motion.div
-        initial={{ opacity: 0, y: 6, scale: 0.9 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 4, scale: 0.95 }}
-        transition={{ duration: 0.18 }}
-        className="whitespace-nowrap rounded-md border bg-card px-2 py-1 font-mono text-xs text-card-foreground shadow-sm"
-      >
-        {verb ? (
-          <>
-            <span className="inline-block w-3 text-[#D77757]">{SPINNER[frame]}</span>
-            {verb}…
-          </>
-        ) : (
-          text
-        )}
-      </motion.div>
-    </div>
   );
 }

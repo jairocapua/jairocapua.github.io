@@ -3,7 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import { ChatPanel } from "@/components/chat/chat-panel";
-import { ClaudePet } from "@/components/claude-pet";
+import { MascotPet } from "@/components/mascot-pet";
 import { CustomCursor } from "@/components/custom-cursor";
 import { KeyboardSound } from "@/components/keyboard-sound";
 import { FlickeringGrid } from "@/components/magicui/flickering-grid";
@@ -121,7 +121,7 @@ export default function RootLayout({
             <div className="relative z-10 max-w-2xl mx-auto py-12 pb-24 sm:py-24 px-6">
               {children}
             </div>
-            <ClaudePet />
+            <MascotPet />
             <Navbar />
             {chatEnabled && <ChatPanel />}
             <CustomCursor />

@@ -169,54 +169,6 @@
     background: white;
     animation: click-spark 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
   }
-
-  /* Clawd (claude-pet.tsx). Lengths are sprite units: the svg scales them.
-     Walking lifts the two leg pairs in turn; poking raises the arms. */
-  .clawd[data-walking="true"] .clawd-leg-a,
-  .clawd[data-walking="true"] .clawd-leg-b {
-    animation: clawd-step 0.3s steps(1) infinite;
-  }
-
-  .clawd[data-walking="true"] .clawd-leg-b {
-    animation-delay: -0.15s;
-  }
-
-  .clawd-arm {
-    transition: transform 0.12s steps(1);
-  }
-
-  .clawd[data-excited="true"] .clawd-arm {
-    transform: translateY(-2px);
-  }
-
-  .clawd-eye {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: clawd-blink 4.5s infinite;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .clawd * {
-      animation: none !important;
-    }
-  }
-}
-
-@keyframes clawd-step {
-  50% {
-    transform: translateY(-1px);
-  }
-}
-
-@keyframes clawd-blink {
-  0%,
-  94%,
-  100% {
-    transform: scaleY(1);
-  }
-  96% {
-    transform: scaleY(0.15);
-  }
 }
 
 @keyframes click-ring {

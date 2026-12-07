@@ -1,6 +1,6 @@
 // Browser side of the portfolio chatbot: talks to the Cloudflare Worker
 // (worker/src/index.ts) and parses its SSE stream. Entry points (hero prompt,
-// dock icon, Clawd) open the panel through a window event.
+// dock icon, the mascot) open the panel through a window event.
 
 /** Inlined at build time. Unset → the chat and every entry point stay hidden. */
 export const CHAT_API_URL = process.env.NEXT_PUBLIC_CHAT_API_URL ?? "";
@@ -39,7 +39,7 @@ const HISTORY_TURNS = 6;
 const MAX_CHARS = 1000;
 
 export const OPEN_CHAT_EVENT = "chat:open";
-/** detail: boolean. True while an answer streams (Clawd "thinks"). */
+/** detail: boolean. True while an answer streams (the mascot "thinks"). */
 export const CHAT_BUSY_EVENT = "chat:busy";
 
 export function openChat(question?: string) {

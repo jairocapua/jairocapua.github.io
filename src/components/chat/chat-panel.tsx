@@ -23,7 +23,7 @@ const iconButton =
 
 /**
  * The chat panel: slides up above the dock when a hero prompt, the dock icon
- * or Clawd opens it. Answers stream in with source chips.
+ * or the mascot opens it. Answers stream in with source chips.
  */
 export function ChatPanel() {
   const [open, setOpen] = useState(false);
