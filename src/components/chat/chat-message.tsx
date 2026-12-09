@@ -1,8 +1,10 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
+import type { MouseEvent } from "react";
 import Markdown from "react-markdown";
 import type { ChatMessage, ChatSource } from "@/lib/chat-client";
+import { showSource } from "@/lib/citations";
 import { cn } from "@/lib/utils";
 
 /** "[2]" in the answer becomes a link the custom `a` renderer turns into a citation. */
@@ -10,11 +12,22 @@ function linkCitations(text: string): string {
   return text.replace(/\[(\d+)\](?!\()/g, "[$1](#source-$1)");
 }
 
-/** Section anchors scroll this page (and close the panel); the CV PDF opens in a new tab. */
-function sourceLink(href: string, onNavigate: () => void) {
-  return href.startsWith("/#")
-    ? { href, onClick: onNavigate }
-    : { href, target: "_blank", rel: "noopener noreferrer" };
+/**
+ * Section anchors scroll this page to what they cite and highlight it (and close
+ * the panel); the CV PDF opens in a new tab.
+ */
+function sourceLink(source: ChatSource, onNavigate: () => void) {
+  const { href } = source;
+  if (!href.startsWith("/#")) return { href, target: "_blank", rel: "noopener noreferrer" };
+  return {
+    href,
+    onClick: (e: MouseEvent) => {
+      // Opening in a new tab or window leaves this page as it is.
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      onNavigate();
+      if (showSource(source)) e.preventDefault();
+    },
+  };
 }
 
 /** What the assistant is doing before its first word: searching, then reading what it found. */
@@ -32,7 +45,7 @@ function SourceChips({ sources, onNavigate }: { sources: ChatSource[]; onNavigat
       {sources.map((s) => (
         <a
           key={s.id}
-          {...sourceLink(s.href, onNavigate)}
+          {...sourceLink(s, onNavigate)}
           title={s.href.startsWith("/#") ? `Go to ${s.title} on this page` : `Open ${s.title} in Jairo's CV`}
           className="inline-flex max-w-full items-center gap-1.5 rounded-lg border bg-background py-1 pl-1 pr-2 text-xs text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
         >
@@ -84,7 +97,7 @@ export function ChatMessageView({ message, onNavigate }: { message: ChatMessage;
                   if (source) {
                     return (
                       <a
-                        {...sourceLink(source.href, onNavigate)}
+                        {...sourceLink(source, onNavigate)}
                         title={source.title}
                         className="mx-0.5 inline-flex size-4 -translate-y-0.5 items-center justify-center rounded bg-muted align-middle font-mono text-[0.6rem] font-semibold text-foreground no-underline transition-colors hover:bg-primary hover:text-primary-foreground"
                       >

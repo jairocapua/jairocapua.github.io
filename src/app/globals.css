@@ -120,6 +120,35 @@
     }
   }
 
+  /* What a chat citation points at (lib/citations.ts): a frame around the
+     element that settles in, pulses once more and fades. */
+  [data-cited] {
+    position: relative;
+    scroll-margin-block: 2rem;
+  }
+
+  [data-cited]::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem;
+    z-index: 30;
+    border-radius: calc(var(--radius) + 8px);
+    background: color-mix(in oklab, var(--color-blue-500) 10%, transparent);
+    box-shadow:
+      0 0 0 2px color-mix(in oklab, var(--color-blue-500) 75%, transparent),
+      0 0 24px 2px color-mix(in oklab, var(--color-blue-500) 25%, transparent);
+    pointer-events: none;
+    animation: cited-highlight 2s ease-out both;
+  }
+
+  /* Keeps the name: lib/citations.ts waits for it to end. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-cited]::after {
+      --cited-dip: 1;
+      --cited-scale: 1;
+    }
+  }
+
   /* The blinking caret after the ask bar's typed question. */
   .typing-caret {
     display: inline-block;
@@ -189,6 +218,29 @@
   }
   to {
     transform: rotate(var(--angle)) translateY(-28px) scaleY(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes cited-highlight {
+  0% {
+    opacity: 0;
+    transform: scale(var(--cited-scale, 1.02));
+  }
+  12% {
+    opacity: 1;
+    transform: none;
+  }
+  32% {
+    opacity: var(--cited-dip, 0.35);
+  }
+  50% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
     opacity: 0;
   }
 }

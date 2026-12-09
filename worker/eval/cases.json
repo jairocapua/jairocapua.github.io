@@ -92,7 +92,13 @@
     "name": "Sterk Systems dates (CV)",
     "kind": "fact",
     "question": "When did Jairo start at Sterk Systems?",
-    "mustMatch": ["June 2026|Jun\\.? 2026"]
+    "mustMatch": ["August 2025|Aug\\.? 2025"]
+  },
+  {
+    "name": "Family Roofing dates (CV)",
+    "kind": "fact",
+    "question": "When did Jairo start at The Family Roofing Company?",
+    "mustMatch": ["December 2025|Dec\\.? 2025"]
   },
   {
     "name": "freelance role (CV)",
@@ -116,11 +122,10 @@
     "expectSources": ["project-roofpost-ai"]
   },
   {
-    "name": "AIPM project (CV)",
+    "name": "Aveba Digital dates (CV)",
     "kind": "fact",
-    "question": "What is AIPM?",
-    "mustMatch": ["project management"],
-    "expectSources": ["project-aipm"]
+    "question": "When did Jairo work at Aveba Digital?",
+    "mustMatch": ["March 2026|Mar\\.? 2026", "September 2026|Sept?\\.? 2026"]
   },
   {
     "name": "Agora hackathon project (CV)",

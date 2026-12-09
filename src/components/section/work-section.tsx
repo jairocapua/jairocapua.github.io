@@ -8,6 +8,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { DATA } from "@/data/resume";
+import { sourceId } from "@/lib/citations";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +60,7 @@ export default function WorkSection() {
       {DATA.work.map((work) => (
         <AccordionItem
           key={work.company}
+          id={sourceId("work", work.company)}
           value={work.company}
           className="w-full border-b-0 grid gap-2"
         >
@@ -87,7 +89,11 @@ export default function WorkSection() {
             <p className="mb-1.5 text-xs text-muted-foreground/80">
               {work.location} · {work.workSetup}
             </p>
-            {work.description}
+            <ul className="list-disc pl-4 space-y-1 marker:text-muted-foreground/60">
+              {work.highlights.map((highlight) => (
+                <li key={highlight}>{highlight}</li>
+              ))}
+            </ul>
           </AccordionContent>
         </AccordionItem>
       ))}

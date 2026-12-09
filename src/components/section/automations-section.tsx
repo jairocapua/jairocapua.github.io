@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Workflow } from "lucide-react";
 import {
   Accordion,
@@ -17,6 +17,7 @@ import {
   automationProjects,
   type AutomationProject,
 } from "@/data/automation-projects";
+import { REVEAL_SOURCE_EVENT, sourceId } from "@/lib/citations";
 import { automationToolIcon } from "@/lib/skill-icons";
 import { cn } from "@/lib/utils";
 
@@ -112,6 +113,16 @@ export default function AutomationsSection() {
   const [showAll, setShowAll] = useState(false);
   const hiddenCount = automationProjects.length - INITIAL_COUNT;
 
+  // A chat citation may point at a row that "Show more" still hides.
+  useEffect(() => {
+    const onReveal = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (automationProjects.findIndex((p) => sourceId("automation", p.title) === id) >= INITIAL_COUNT) setShowAll(true);
+    };
+    window.addEventListener(REVEAL_SOURCE_EVENT, onReveal);
+    return () => window.removeEventListener(REVEAL_SOURCE_EVENT, onReveal);
+  }, []);
+
   return (
     <div className="flex min-h-0 flex-col gap-y-8">
       <SectionHeader label="Automations" title="Workflows that run themselves">
@@ -123,6 +134,7 @@ export default function AutomationsSection() {
         {automationProjects.map((project, i) => (
           <AccordionItem
             key={project.title}
+            id={sourceId("automation", project.title)}
             value={project.title}
             className={cn(
               "w-full border-b-0 grid gap-2",

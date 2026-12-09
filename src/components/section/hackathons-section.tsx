@@ -2,6 +2,7 @@
 import { Badge } from "@/components/ui/badge";
 import { SectionHeader } from "@/components/section/section-header";
 import { DATA } from "@/data/resume";
+import { sourceId } from "@/lib/citations";
 import { Timeline, TimelineItem, TimelineConnectItem } from "@/components/timeline";
 
 export default function HackathonsSection() {
@@ -15,6 +16,7 @@ export default function HackathonsSection() {
         {DATA.hackathons.map((hackathon) => (
           <TimelineItem
             key={hackathon.title + hackathon.dates}
+            id={sourceId("hackathon", hackathon.title)}
             className="w-full flex items-start justify-between gap-10"
           >
             <TimelineConnectItem className="flex items-start justify-center">

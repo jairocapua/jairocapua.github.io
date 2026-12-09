@@ -10,6 +10,7 @@ on:
     paths:
       - "src/data/**"
       - "src/lib/chat-chunks.ts"
+      - "src/lib/citations.ts"
       - "scripts/build-chat-index.ts"
       - "worker/**"
       - ".github/workflows/chatbot.yml"

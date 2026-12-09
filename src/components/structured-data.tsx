@@ -38,7 +38,7 @@ export function StructuredData() {
       name: e.school,
     })),
     worksFor: DATA.work
-      .filter((w) => w.end === "Present")
+      .filter((w) => w.end === "Present" && w.company !== "Freelance")
       .map((w) => ({ "@type": "Organization", name: w.company, url: w.href })),
   };
 

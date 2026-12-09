@@ -78,7 +78,7 @@ export function buildLlmsFull(): string {
     .map(
       (w) =>
         `### ${w.title} — ${w.company}\n\n` +
-        `- Period: ${w.start} – ${w.end}\n- Location: ${w.location} (${w.workSetup})\n\n${w.description}`
+        `- Period: ${w.start} – ${w.end}\n- Location: ${w.location} (${w.workSetup})\n\n${w.highlights.map((h) => `- ${h}`).join("\n")}`
     )
     .join("\n\n");
   out.push(`## Work Experience\n\n${work}`);

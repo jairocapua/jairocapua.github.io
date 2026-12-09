@@ -5,6 +5,7 @@ import { useRef } from "react";
 
 interface BlurFadeProps {
   children: React.ReactNode;
+  id?: string;
   className?: string;
   variant?: {
     hidden: { y: number };
@@ -19,6 +20,7 @@ interface BlurFadeProps {
 }
 const BlurFade = ({
   children,
+  id,
   className,
   variant,
   duration = 0.4,
@@ -43,6 +45,7 @@ const BlurFade = ({
     <AnimatePresence>
       <motion.div
         ref={ref}
+        id={id}
         initial="hidden"
         animate={isInView ? "visible" : "hidden"}
         exit="hidden"

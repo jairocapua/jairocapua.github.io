@@ -8,23 +8,20 @@ import { DATA } from "@/data/resume";
 import { AI_WORKFLOW } from "@/data/ai-workflow";
 import { automationProjects } from "@/data/automation-projects";
 import { CHAT_FAQ } from "@/data/chat-faq";
-import { CV_HIGHLIGHTS, CV_PROJECTS, CV_ROLES } from "@/data/cv";
+import { CV_HIGHLIGHTS, CV_PROJECTS, WORK_NOTES } from "@/data/cv";
+import { sourceId } from "@/lib/citations";
 
 export interface ChatChunk {
-  /** Stable id, e.g. "work-sequoya-ai". The eval cases refer to these. */
+  /**
+   * Stable id, e.g. "work-sequoya-ai". The eval cases refer to these, and it's
+   * the DOM id of the element a source chip highlights (see citations.ts).
+   */
   id: string;
   /** Label on the source chip. */
   title: string;
-  /** Where the source chip scrolls to. */
+  /** Where the source chip links to: a section of the page, or the CV. */
   href: string;
   text: string;
-}
-
-function slug(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 }
 
 /** Strip the light markdown (bold markers) used in UI copy like DATA.summary. */
@@ -49,7 +46,7 @@ export function buildCoreProfile(): string {
     `Name: ${DATA.name}`,
     `Role: ${DATA.role}`,
     `Location: ${DATA.location}`,
-    ...current.map((w) => `Current position: ${w.title} at ${w.company} (${w.workSetup}, since ${w.start})`),
+    ...current.map((w) => `Current position: ${w.title}, ${w.company} (${w.workSetup}, since ${w.start})`),
     `Highlight: ${DATA.badge}`,
     `Email: ${DATA.contact.email}`,
     ...links,
@@ -69,14 +66,20 @@ export function buildChatChunks(): ChatChunk[] {
   });
 
   for (const w of DATA.work) {
+    const id = sourceId("work", w.company);
+    const note = WORK_NOTES[id];
     chunks.push({
-      id: `work-${slug(w.company)}`,
+      id,
       title: `${w.title} · ${w.company}`,
       href: "/#work",
       text:
-        `Work experience: ${w.title} at ${w.company}, ${w.start} – ${w.end}. ` +
-        `${w.location}, ${w.workSetup}.\n\n${w.description}`,
+        `Work experience: ${w.title}, ${w.company}, ${w.start} – ${w.end}. ` +
+        `${w.location}, ${w.workSetup}.\n\n${note ? `${note}\n\n` : ""}${bullets(w.highlights)}`,
     });
+  }
+  // A renamed company changes its chunk id; fail rather than drop the note.
+  for (const id of Object.keys(WORK_NOTES)) {
+    if (!chunks.some((c) => c.id === id)) throw new Error(`src/data/cv.ts has a note for "${id}", but no chunk has that id.`);
   }
 
   chunks.push({
@@ -135,7 +138,7 @@ export function buildChatChunks(): ChatChunk[] {
     if (p.detailedDescription) lines.push("", p.detailedDescription);
     lines.push("", `Tech stack: ${(p.stack ?? p.technologies).join(", ")}.`);
     for (const link of p.links ?? []) lines.push(`${link.type}: ${link.href}`);
-    chunks.push({ id: `project-${slug(p.title)}`, title: p.title, href: "/#projects", text: lines.join("\n") });
+    chunks.push({ id: sourceId("project", p.title), title: p.title, href: "/#projects", text: lines.join("\n") });
   }
 
   chunks.push({
@@ -149,7 +152,7 @@ export function buildChatChunks(): ChatChunk[] {
 
   for (const a of automationProjects) {
     chunks.push({
-      id: `automation-${slug(a.title)}`,
+      id: sourceId("automation", a.title),
       title: a.title,
       href: "/#automations",
       text: [
@@ -164,7 +167,7 @@ export function buildChatChunks(): ChatChunk[] {
 
   for (const h of DATA.hackathons) {
     chunks.push({
-      id: `hackathon-${slug(h.title)}`,
+      id: sourceId("hackathon", h.title),
       title: h.title,
       href: "/#hackathons",
       text: `Hackathon: ${h.title}, ${h.dates}, ${h.location}.\n\n${h.description}`,
@@ -177,20 +180,9 @@ export function buildChatChunks(): ChatChunk[] {
   }
 
   // The CV's extra detail. Items the site doesn't show link to the CV itself.
-  for (const r of CV_ROLES) {
-    chunks.push({
-      id: `work-${r.id}`,
-      title: `${r.title} · ${r.company}`,
-      href: DATA.resumeUrl,
-      text:
-        `${r.summary}\n\nWork experience: ${r.title} (${r.company}), ${r.start} – ${r.end}. ${r.location}.\n\n` +
-        bullets(r.highlights),
-    });
-  }
-
   for (const p of CV_PROJECTS) {
     chunks.push({
-      id: `project-${slug(p.title)}`,
+      id: sourceId("project", p.title),
       title: p.title,
       href: DATA.resumeUrl,
       text: `Project: ${p.title}, ${p.tagline}.\n\n${bullets(p.highlights)}\n\nTech stack: ${p.stack.join(", ")}.`,

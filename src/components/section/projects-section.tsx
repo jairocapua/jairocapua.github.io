@@ -2,6 +2,7 @@ import BlurFade from "@/components/magicui/blur-fade";
 import { ProjectCard } from "@/components/project-card";
 import { SectionHeader } from "@/components/section/section-header";
 import { DATA } from "@/data/resume";
+import { sourceId } from "@/lib/citations";
 
 const BLUR_FADE_DELAY = 0.04;
 
@@ -17,6 +18,7 @@ export default function ProjectsSection() {
         {DATA.projects.map((project, id) => (
           <BlurFade
             key={project.title}
+            id={sourceId("project", project.title)}
             delay={BLUR_FADE_DELAY * 12 + id * 0.05}
             className="h-full"
           >
